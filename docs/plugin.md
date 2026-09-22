@@ -40,7 +40,7 @@ launchctl kickstart -k gui/$(id -u)/ai.deepseek.dsh.web
 | 路径 | 内容 |
 |---|---|
 | `${DSH_HOME}/workspaces/obsidian-collector` | **插件源码**（只读模板源；`pipeline/**` 是脚本事实源） |
-| `${DSH_HOME}/workspaces/obsidian-collector-runtime` | **runtime 工作区**（`config/`、`scripts/`、`staging/`、`logs/`、账本） |
+| `${DSH_HOME}/runtimes/obsidian-collector` | **runtime 工作区**（`config/`、`scripts/`、`staging/`、`logs/`、账本） |
 | `${DSH_HOME}/obsidian-collector/` | 插件数据目录（`pylibs/`、`logs/`） |
 | `${DSH_HOME}/.agent-presets/obsidian-webarticle-collector/` | 收藏 Agent 预设（含 `collector-permissions.mjs`） |
 | `${DSH_HOME}/settings.yaml` → `obsidian-collector:` 段 | DSH 运行配置事实源 |

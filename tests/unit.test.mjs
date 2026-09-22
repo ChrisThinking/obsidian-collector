@@ -120,8 +120,8 @@ test('workspaceRoot：设置优先；留空回落到默认 runtime 工作区', (
   const prev = process.env.DSH_HOME;
   process.env.DSH_HOME = '/tmp/oc-home';
   t.after(() => { if (prev === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = prev; });
-  assert.equal(defaultRuntimeWorkspace(), '/tmp/oc-home/workspaces/obsidian-collector-runtime');
-  assert.equal(workspaceRoot({}), '/tmp/oc-home/workspaces/obsidian-collector-runtime');
+  assert.equal(defaultRuntimeWorkspace(), '/tmp/oc-home/runtimes/obsidian-collector');
+  assert.equal(workspaceRoot({}), '/tmp/oc-home/runtimes/obsidian-collector');
   assert.equal(workspaceRoot({ workspaceRoot: '/srv/ws' }), '/srv/ws');
   assert.equal(collectorCwd({ workspaceRoot: '/srv/ws' }), '/srv/ws');
   assert.equal(collectorCwd({ workspaceRoot: '/srv/ws', collectorCwd: '/srv/cwd' }), '/srv/cwd');

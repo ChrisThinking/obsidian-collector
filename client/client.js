@@ -209,7 +209,7 @@ window.__ModuleLoader__.load({
           ' —— 正式存储根 / 目录层级 / 命名 / frontmatter / 附件规则都在那里定义，本页不复制、不编辑。'),
 
         e('div', { style: css.title }, '运行工作区'),
-        e(Field, { label: 'Runtime Workspace', desc: '采集脚本、staging、logs 的落点。留空 = ${DSH_HOME}/workspaces/obsidian-collector-runtime。' },
+        e(Field, { label: 'Runtime Workspace', desc: '采集脚本、staging、logs 的落点。留空 = ${DSH_HOME}/runtimes/obsidian-collector。' },
           e(TextInput, { value: get('workspaceRoot'), placeholder: '（默认 runtime 工作区）', onChange: (v) => patch('workspaceRoot', v) })),
         e(Field, { label: '收藏会话 cwd', desc: '收藏 Agent 的工作目录；留空 = 同 Runtime Workspace。' },
           e(TextInput, { value: get('collectorCwd'), onChange: (v) => patch('collectorCwd', v) })),

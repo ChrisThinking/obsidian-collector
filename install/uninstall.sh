@@ -63,7 +63,7 @@ cat <<EOF
 $(say "卸载完成。")
 
 保留运行时数据（runtime 工作区与去重账本）**未动**：
-  ${DSH_HOME}/workspaces/obsidian-collector-runtime/
+  ${DSH_HOME}/runtimes/obsidian-collector/
 
 重启 DSH 后生效：
   launchctl kickstart -k gui/\$(id -u)/ai.deepseek.dsh.web

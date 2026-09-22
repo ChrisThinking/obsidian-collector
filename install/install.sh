@@ -57,7 +57,7 @@ PACKAGE_NAME="dsh-obsidian-collector"
 PRESET_ID="obsidian-webarticle-collector"
 PRESET_DIR="$HOME_DIR/.agent-presets/$PRESET_ID"
 DATA_DIR="$HOME_DIR/obsidian-collector"
-RUNTIME_DIR="$HOME_DIR/workspaces/obsidian-collector-runtime"
+RUNTIME_DIR="$HOME_DIR/runtimes/obsidian-collector"
 
 say "插件目录  = $PLUGIN_DIR"
 say "DSH_HOME  = $HOME_DIR"
@@ -175,6 +175,15 @@ say "预设已写入，技能来源：$PLUGIN_DIR/pipeline/skills"
 # ── 4. 运行时目录与 Python 依赖 ────────────────────────────────────────────
 mkdir -p "$DATA_DIR"/{logs,pylibs} "$RUNTIME_DIR"/{config,logs/state,staging}
 say "运行时目录已就绪：$DATA_DIR / $RUNTIME_DIR"
+
+# legacy 路径提示（不迁移、不删除：仅告知旧落点已被取代）
+LEGACY_RUNTIME_DIR="$HOME_DIR/workspaces/obsidian-collector-runtime"
+if [ -d "$LEGACY_RUNTIME_DIR" ]; then
+  say "注意：检测到 legacy runtime 目录（旧默认落点，已废弃）："
+  say "  $LEGACY_RUNTIME_DIR"
+  say "  当前默认落点已改为：$RUNTIME_DIR"
+  say "  本脚本不会自动迁移或删除它；如需处理请人工确认后自行归档/删除。"
+fi
 
 PYLIBS="$DATA_DIR/pylibs"
 PY="$(command -v python3 || command -v python || true)"

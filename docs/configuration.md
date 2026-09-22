@@ -31,7 +31,7 @@
 |---|---|---|
 | 定位 | `vaultRoot` | Obsidian Vault 根（绝对路径） |
 | 定位 | `obsConfigRoot` | 规则源目录；**留空 = `<vaultRoot>/99_obsConfig`** |
-| 运行路径 | `workspaceRoot` | runtime 工作区；留空 = `${DSH_HOME}/workspaces/obsidian-collector-runtime` |
+| 运行路径 | `workspaceRoot` | runtime 工作区；留空 = `${DSH_HOME}/runtimes/obsidian-collector` |
 | 运行路径 | `collectorCwd` | 收藏会话 cwd；留空 = 同 `workspaceRoot` |
 | 运行路径 | `inboxDir` | 媒体收件目录；支持 `{top}` / `{vault}` / `{workspace}` |
 | 运行路径 | `ledgerFile` | 去重账本；留空 = `<workspaceRoot>/logs/state/processed-urls.jsonl` |
