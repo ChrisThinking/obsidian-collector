@@ -1,0 +1,14 @@
+# ---- 自然开发产物（不用于掩盖架构问题）----
+# 注意：production ledger / runtime state / credentials / migration reports
+# 不得用本文件隐藏；它们必须物理位于 Runtime 或 Archive，而不在 Source 内。
+node_modules/
+.DS_Store
+__pycache__/
+.pytest_cache/
+.coverage
+coverage/
+*.tmp
+*.swp
+*.log
+dist/
+build/

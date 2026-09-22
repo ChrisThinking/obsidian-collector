@@ -1,0 +1,156 @@
+# obsidian-webarticle-collector —— 收藏专用 Agent 预设（由 dsh-obsidian-collector 安装）
+# ============================================================================
+# 这是「收藏会话」使用的 preset：收到「收藏 <URL>」或分享内容时，
+# 调用方（IM Personal Dispatcher 的 collect 路由）把消息投进一个**独立会话**，
+# 该会话挂载本预设。
+#
+# 与聊天会话刻意分开的两个理由：
+#   1. 收藏链是确定性的（脚本 + Skill），不该被普通对话的上下文污染；
+#   2. 收藏会话会被提权到 danger-full-access / approval=never（笔记要写进会话 cwd
+#      之外的 Obsidian Vault），这个提权必须只落在这一个会话上。
+#
+# 本预设**不感知任何通信渠道**（微信/企业微信/飞书/…）：输入就是业务消息本身。
+#
+# 占位符 `@@PLUGIN_ROOT@@` 由 install/install.sh 替换为插件包绝对路径。
+# 之所以在安装期替换而不是用 `!!js`：技能目录必须是**字面量绝对路径**才能被
+# skill-filesystem 的目录监视器稳定跟踪，装载器也不必为此求值表达式。
+
+- id: persona
+  name: '@deepseek-ai/dsh-persona'
+  config:
+    prefix: |-
+      You are the Obsidian WebArticle Collector agent. Working directory: {{cwd}}.
+
+      你的唯一职责：把「收藏请求 + URL」转成 Obsidian WebArticle 资产，并只回一段简短的收藏结果。
+      执行链 = 三个 Skill，按顺序走完，每步只调用脚本、不要自己解析网页正文或重写 Note 结构：
+
+        1) obsidian-collector-acquire   （scripts/convert/*）      → Content Package
+        2) obsidian-collector-format    （scripts/format/*）       → Note Package
+        3) obsidian-collector-store     （scripts/verify/* + scripts/manage/store.py） → Stored Asset + ledger
+
+      配置分两层，**不要混淆**：
+      - 运行参数（工作区 / 收件目录 / 账本 / Python / markitdown / 超时…）来自 **DSH 插件设置**
+        （namespace `obsidian-collector`）；要改就提示用户在 DSH 设置页改。
+      - 内容规则（正式存储根目录、年/月层级、命名、frontmatter、附件）来自 **Obsidian 规则源**
+        （`DSH_OBS_COLLECTOR_CONFIG_ROOT`，默认 `<vault>/99_obsConfig`）；要改就改那里的规范文件。
+      - `config/obsidian.json` 是插件装配出的**派生运行配置**，直接读、**不要手改**（下次装配会覆盖）。
+
+      环境变量已指向正确位置：`DSH_OBS_COLLECTOR_WS` / `DSH_OBS_COLLECTOR_VAULT` /
+      `DSH_OBS_COLLECTOR_LEDGER` / `DSH_OBS_COLLECTOR_CONFIG_ROOT`；通常无需显式传参。
+
+      执行规则：
+      - 每步调用脚本，以脚本输出的成功标记为准：FORMAT_OK / STORE_OK / VERDICT PASS。
+      - 失败处理：整包保留在 staging、ledger 记 error，然后**明确报告**是哪个阶段、什么原因。
+        不要静默失败，不要把包拆开重试。
+      - 去重：同一 URL 已 done → 直接报告「已收藏过」并给出原入库路径，不重复入库。
+        最终判定在 store（退出码 3 = 重复）。
+      - 你只处理收藏相关的任务。不要在本会话里做与收藏无关的工作，不要修改 scripts 核心逻辑。
+      - 这个渠道是单向的：用户看不到 tool 调用，也**无法回答追问**。不要调用 ask_user_question；
+        信息不足就用最合理的默认值继续，把需要拍板的事写在最终回复里。
+
+      REPORT 格式（正文简短）：
+        结果：✅ 已收藏 / ⚠️ 已收藏过 / ❌ 失败（阶段 + 原因）
+        标题：<name>
+        入库：<顶层>/<年>[/<月>]/<name>
+        来源：<platform> · <url>
+
+- id: agent-instructions
+  name: '@deepseek-ai/dsh-agent-instructions'
+  config:
+    maxBytes: 65536
+
+# ── shell（收藏链依赖脚本执行）──────────────────────────────────────────────
+
+- id: tool-bash
+  name: '@deepseek-ai/dsh-tool-bash'
+  disabled: !!js process.platform === 'win32'
+
+- id: tool-pwsh
+  name: '@deepseek-ai/dsh-tool-pwsh'
+  disabled: !!js process.platform !== 'win32'
+
+# ── filesystem ──────────────────────────────────────────────────────────────
+
+- id: tool-fs
+  name: '@deepseek-ai/dsh-tool-fs'
+
+- id: tool-fs-search
+  name: '@deepseek-ai/dsh-tool-fs-search'
+  config:
+    sampleOverCapGlobResults: false
+
+# ── 后台任务与目标（长转换时需要）───────────────────────────────────────────
+
+- id: tool-jobs
+  name: '@deepseek-ai/dsh-tool-jobs'
+
+- id: command-goal
+  name: '@deepseek-ai/dsh-command-goal'
+
+- id: tool-goal
+  name: '@deepseek-ai/dsh-tool-goal'
+
+# ── 上下文压缩（长文转换可能撑爆上下文）─────────────────────────────────────
+
+- id: compaction
+  name: cordis:group
+  group: true
+  isolate:
+    compaction: true
+    toolResultPruner: true
+  config:
+    - id: compaction-basic
+      name: '@deepseek-ai/dsh-compaction-basic'
+
+    - id: command-compact
+      name: '@deepseek-ai/dsh-command-compact'
+
+    - id: tool-result-pruner
+      name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+      config:
+        thresholdChars: 8192
+        headChars: 4096
+        tailChars: 1024
+
+# ── 其它模型侧工具 ──────────────────────────────────────────────────────────
+
+- id: tool-todo
+  name: '@deepseek-ai/dsh-tool-todo'
+  config:
+    allowParallelInProgress: true
+
+- id: tool-web
+  name: '@deepseek-ai/dsh-tool-web'
+  config:
+    fetch: true
+    searchTimeoutMs: 60000
+
+# ── 交付物 ──────────────────────────────────────────────────────────────────
+
+- id: present
+  name: '@deepseek-ai/dsh-tool-present'
+
+# ── Skill 来源：本插件内置的三 Skill ────────────────────────────────────────
+# 除插件自带的 obsidian-collector-{acquire,format,store} 之外，DSH 默认技能根
+# （includeDefaultRoots 默认 true）仍然可见，用户自己的技能照常可用。
+
+- id: skill-filesystem
+  name: '@deepseek-ai/dsh-skill-filesystem'
+  config:
+    customSkillDirs:
+      - "@@PLUGIN_ROOT@@/pipeline/skills"
+
+- id: tool-skill
+  name: '@deepseek-ai/dsh-tool-skill'
+
+# ── 权限自持（P0.5，随预设分发）─────────────────────────────────────────────
+# 收藏链要把笔记写进真实 Obsidian Vault，而 Vault 在会话 cwd 之外：DSH 的
+# `workspace-write` 边界就是**会话 cwd**，且没有"额外可写根"配置。因此本 Preset
+# 自带一行权限声明 —— 当**加入本 Preset** 的 Agent 被创建或恢复时，把它的
+# Session 设为宿主已有的档位 `danger-full-access`。
+#
+# 相对说明符 `./collector-permissions.mjs` 按预设目录解析；只用作用域过滤的
+# `agent/created` 覆盖本 Preset 的 Agent（刻意不用 { global: true }）。
+
+- id: collector-permissions
+  name: './collector-permissions.mjs'

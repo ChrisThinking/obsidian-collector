@@ -1,0 +1,22 @@
+{
+  "说明": "【测试夹具 / bootstrap 默认值】本文件**不是运行事实源**：生产运行配置由插件 materialize 从「DSH 设置 + 99_obsConfig」装配（config/obsidian.json）。本文件仅供 pipeline/tests 的临时工作区夹具与干净安装的引导使用。",
+  "workspace": {
+    "root_rel": "..",
+    "note": "工作区根 = 工作区目录（作为 agent/skill/job 功能实现区，实现存储隔离）"
+  },
+  "markitdown": {
+    "cli": "",
+    "resolved_from": "not-found",
+    "install_note": "uv tool install \"markitdown[all]\"（或 pipx install markitdown）；也可在设置页显式填写绝对路径"
+  },
+  "python": {
+    "bin": ""
+  },
+  "obsidian_vault": {
+    "note": "库内容不在此文件；写入规则见运行投影 config/obsidian.json（内容规则源自 99_obsConfig）"
+  },
+  "beautifulsoup4": {
+    "note": "仅微信图文（mp.weixin.qq.com）需要；分享页/小红书/头条为纯标准库",
+    "install": "python3 -m pip install --target <插件数据目录>/pylibs beautifulsoup4"
+  }
+}

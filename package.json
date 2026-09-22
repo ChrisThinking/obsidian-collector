@@ -1,0 +1,85 @@
+{
+  "name": "dsh-obsidian-collector",
+  "version": "1.0.0",
+  "description": "Obsidian WebArticle Collector — agent-powered pipeline that turns shared links into structured, local-first WebArticle assets in an Obsidian vault.",
+  "keywords": [
+    "obsidian",
+    "webarticle",
+    "collector",
+    "ai-agent",
+    "web-clipping",
+    "knowledge-management",
+    "local-first",
+    "dsh"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ChrisThinking/obsidian-collector.git"
+  },
+  "homepage": "https://github.com/ChrisThinking/obsidian-collector#readme",
+  "bugs": {
+    "url": "https://github.com/ChrisThinking/obsidian-collector/issues"
+  },
+  "author": "ChrisThinking",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "default": "./client/client.js"
+    },
+    "./cordis.patch.yml": "./bundle/cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/**/*.js",
+    "client/**/*.js",
+    "bundle/**",
+    "pipeline/**",
+    "install/**",
+    "tests/**",
+    "docs/**",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./bundle/cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "external": [
+        "react"
+      ]
+    }
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "install:plugin": "bash install/install.sh",
+    "uninstall:plugin": "bash install/uninstall.sh",
+    "check": "npm run test",
+    "test": "node --test tests/*.test.mjs && python3 -m unittest discover -s pipeline/tests -t pipeline/tests",
+    "test:js": "node --test tests/*.test.mjs",
+    "test:py": "python3 -m unittest discover -s pipeline/tests -t pipeline/tests -v"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.2",
+    "@deepseek-ai/schemastery": "^3.18.2",
+    "react": "^18.2.0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": {
+      "optional": true
+    },
+    "@deepseek-ai/schemastery": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  }
+}

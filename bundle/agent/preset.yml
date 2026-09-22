@@ -1,0 +1,6 @@
+name: Obsidian WebArticle Collector
+description: >-
+  Obsidian WebArticle 收藏专用预设：只做 URL/分享内容到 Obsidian WebArticle 资产的
+  确定性转换（obsidian-collector-acquire → obsidian-collector-format →
+  obsidian-collector-store），不做普通对话，不感知任何通信渠道，不修改脚本核心逻辑。
+  由 dsh-obsidian-collector 插件安装。
