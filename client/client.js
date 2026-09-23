@@ -254,7 +254,9 @@ window.__ModuleLoader__.load({
 
     // ── 插件体 ──────────────────────────────────────────────────────────────
 
-    const inject = ['slots', 'settingsScope', 'remote', 'remote.settings'];
+    // 0.1.7：客户端 `settingsScope` 服务已移除（设置表单改由 settings 插件按条目
+    // 自动编排）。本页自己走 `remote.settings.describe/mutate`，因此只需 slots + remote。
+    const inject = ['slots', 'remote', 'remote.settings'];
 
     function apply(ctx) {
       const controller = makeController(ctx);
