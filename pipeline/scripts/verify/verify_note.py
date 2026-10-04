@@ -18,6 +18,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import wf_common as wf
 
 IMG_RE = re.compile(r'!\[[^\]]*\]\(([^)\s]+)\)')
+#: 普通 Markdown 链接（非图片，用 `(?<!!)` 排除图片语法）
+LINK_RE = re.compile(r'(?<!!)\[[^\]]*\]\(([^)\s]+)\)')
 REQUIRED = ('title', 'url', 'type', 'created')  # M1-B schema；status 不校验（ledger 状态分离）
 
 
@@ -87,6 +89,28 @@ def verify(pkg):
         issues.append('本地图片引用缺失: %s' % missing_refs[:5])
     if local_refs and not missing_refs:
         passes.append('本地图片引用 %d 个全部存在' % len(local_refs))
+
+    # 非图片本地链接也必须存在（2026-10 修）
+    # 视频笔记的主 md 会引用同目录的 `视频文字稿.md`、`转写-时间轴.srt`；旧 verify
+    # 只检查 `![...]()` 图片引用，链接断掉照样 VERDICT PASS。
+    link_refs = []
+    for r in LINK_RE.findall(text):
+        if r.startswith(('http://', 'https://', 'mailto:', '#', 'obsidian://')):
+            continue
+        if r.startswith(('/', '../')):
+            continue          # 站内绝对/上跳链接：属于来源站点，不是包内资产
+        if re.search(r'\.html?(#|$)', r.split('#')[0].split('?')[0]):
+            continue          # 站内页面链接（source_page.html 已随包落盘）
+        link_refs.append(r)
+    missing_links = []
+    for r in link_refs:
+        rel = re.sub(r'^\./', '', r.split('#')[0].split('?')[0])
+        if rel and not os.path.isfile(os.path.join(pkg, rel)):
+            missing_links.append(rel)
+    if missing_links:
+        issues.append('本地链接引用缺失: %s' % missing_links[:5])
+    elif link_refs:
+        passes.append('本地链接引用 %d 个全部存在' % len(link_refs))
 
     asset_dir = os.path.join(pkg, assets_name)
     if os.path.isdir(asset_dir):

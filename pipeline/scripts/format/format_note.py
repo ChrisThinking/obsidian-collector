@@ -32,12 +32,25 @@ KEY_ALIAS = {'公众号': 'author', '作者': 'author', '原文链接': 'url',
 
 
 def pick_platform(url, hint=''):
-    h = (hint or '').lower()
+    """平台标签：转换器给的 hint 优先（视频笔记会明确写"B站/抖音/微博"），
+    其次是域名特征，最后才是"网页"。"""
+    h = (hint or '').strip()
+    hl = h.lower()
     u = (url or '').lower()
     if '小红书' in h or 'xiaohongshu' in u or 'xhslink' in u:
         return '小红书'
     if '微信' in h or 'mp.weixin.qq.com' in u:
         return '微信'
+    if h and h not in ('网页', 'web', 'article', 'webpage'):
+        return h
+    if 'bilibili' in u or 'b23.tv' in u or 'acg.tv' in u:
+        return 'B站'
+    if 'douyin' in u or 'iesdouyin' in u:
+        return '抖音'
+    if 'weibo' in u:
+        return '微博'
+    if 'youtube' in u or 'youtu.be' in u:
+        return 'YouTube'
     return '网页'
 
 
@@ -73,7 +86,7 @@ def build_note(meta, created, body):
 
     out = ['---']
     out.append('title: %s' % q(meta['title']))
-    out.append('type: web_article')
+    out.append('type: %s' % (meta.get('type') or 'web_article'))
     out.append('url: %s' % q(meta['url']))
     out.append('author: %s' % q(meta.get('author', '')))
     out.append('platform: %s' % q(meta['platform']))
@@ -103,6 +116,9 @@ def build_note_v2(schema, meta, created, body):
     def line(name, sf):
         t = (sf or {}).get('type')
         if t == 'const':
+            # 包内 metadata.json 的 type 覆盖模板常量（视频笔记 = video_note）
+            if name == 'type' and meta.get('type'):
+                return '%s: %s' % (name, meta['type'])
             return '%s: %s' % (name, sf.get('default'))
         if t == 'bool':
             default = sf.get('default', False)
@@ -139,7 +155,7 @@ def main():
     if not main_md:
         print('FORMAT_FAIL 未找到主 md: %s' % pkg)
         sys.exit(2)
-    meta = {'author': '', 'url': '', 'published_raw': '', 'source_hint': ''}
+    meta = {'author': '', 'url': '', 'published_raw': '', 'source_hint': '', 'type': ''}
     title, body = extract_content(main_md, meta)
 
     # 通用转换器：优先读包内 metadata.json（title/url/platform/published）
@@ -160,6 +176,9 @@ def main():
             meta['source_hint'] = str(meta_json['platform'])
         if meta_json.get('published') and not meta.get('published_raw'):
             meta['published_raw'] = str(meta_json['published'])
+        # 视频笔记等非默认类型：包内 metadata.json 决定 frontmatter type
+        if meta_json.get('type'):
+            meta['type'] = str(meta_json['type'])
 
     url = re.sub(r'^<|>$', '', (meta.get('url') or '').strip())
     meta['url'] = url
@@ -202,6 +221,26 @@ def main():
     src_page = os.path.join(pkg, 'source_page.html')
     if os.path.isfile(src_page):
         shutil.copy2(src_page, os.path.join(out_pkg, 'source_page.html'))
+
+    # 同级伴生产物随包搬运（2026-10 修）
+    # 视频笔记会产出 `视频文字稿.md`、`转写-时间轴.srt` 这类**主 md 之外的伴生文件**，
+    # 主 md 用相对链接引用它们。旧实现只搬「主 md + 一个资产目录 + source_page.html」，
+    # 伴生文件被静默丢弃 → 库里出现死链（当时 verify 只查图片，也没拦住）。
+    _skip_entries = {'source_page.html', 'metadata.json', '读取说明.md'}
+    for entry in sorted(os.listdir(pkg)):
+        src_entry = os.path.join(pkg, entry)
+        if (os.path.abspath(src_entry) == os.path.abspath(main_md)
+                or (src_asset and os.path.abspath(src_entry) == os.path.abspath(src_asset))):
+            continue
+        if entry in _skip_entries or entry.lower().startswith('readme'):
+            continue
+        dst_entry = os.path.join(out_pkg, entry)
+        if os.path.exists(dst_entry):
+            continue
+        if os.path.isdir(src_entry):
+            shutil.copytree(src_entry, dst_entry)      # 未知目录：整目录带入，不做二次解释
+        elif os.path.isfile(src_entry):
+            shutil.copy2(src_entry, dst_entry)
 
     md_path = os.path.join(out_pkg, name + '.md')
     _schema = (wf.load_obsidian().get('frontmatter') or {}).get('schema') or {}
